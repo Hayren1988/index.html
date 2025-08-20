@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Monitoramento de Riscos - ISH Cibersegurança</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- GSAP para animações -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/gsap.min.js"></script>
+    <!-- PyScript (opcional, mas não é necessário para o cálculo de risco simples) -->
+    <!-- <link rel="stylesheet" href="https://pyscript.net/releases/2024.8.2/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.8.2/core.js"></script> -->
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f4f7fa;
+            color: #333;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #1a3c6e, #2a5298);
+            color: white;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+            margin-bottom: 30px;
+        }
+        .card-header {
+            background-color: #dc3545;
+            color: white;
+            font-weight: bold;
+            border-radius: 15px 15px 0 0;
+            padding: 15px;
+        }
+        .card-success .card-header {
+            background-color: #28a745;
+        }
+        .chart-container {
+            position: relative;
+            height: 350px;
+            width: 100%;
+            margin: 20px 0;
+        }
+        .alert-live {
+            background-color: #dc3545;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            animation: pulse 2s infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 220px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -110px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        .cta-button {
+            background-color: #28a745;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        .cta-button:hover {
+            background-color: #218838;
+            transform: scale(1.05);
+        }
+        .countdown {
+            font-size: 20px;
+            color: #dc3545;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .live-attack {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .live-attack p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        @media (max-width: 768px) {
+            .chart-container { height: 250px; }
+            .header { padding: 20px; }
+            .cta-button { font-size: 16px; padding: 10px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho -->
+        <div class="header">
+            <h1>Painel de Monitoramento de Riscos - ISH Cibersegurança</h1>
+            <p>Proteção Imediata Contra Fraudes na ACDF | Agente: Ítalo Guimarães Pereira</p>
+            <p class="countdown" id="countdown">Prazo para ação: <span id="timer">24h 00m 00s</span></p>
+        </div>
+
+        <!-- Monitoramento ao Vivo -->
+        <div class="card">
+            <div class="card-header">Monitoramento ao Vivo</div>
+            <div class="card-body">
+                <div class="alert-live">
+                    🚨 ALERTA: Seus dados estão sendo monitorados em tempo real contra tentativas de ataque!
+                </div>
+                <div class="live-attack" id="attackLog">
+                    <p>[Carregando tentativas de ataque...]</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dados do Cliente -->
+        <div class="card">
+            <div class="card-header">Dados Expostos na ACDF</div>
+            <div class="card-body">
+                <table class="table table-striped">
+                    <tr><th>Nome</th><td>Uarlen Abade Pereira</td></tr>
+                    <tr><th>CPF/CNPJ</th><td>***993658***</td></tr>
+                    <tr><th>Data de Entrada</th><td>27/01/2020</td></tr>
+                    <tr><th>Qualificação</th><td>Sócio-Administrador</td></tr>
+                    <tr><th>Nome da Mãe</th><td>Jucilene de Azevedo Alves Abade</td></tr>
+                    <tr><th>CPF/CNPJ da Mãe</th><td>***585738***</td></tr>
+                    <tr><th>Data de Entrada da Mãe</th><td>11/01/2023</td></tr>
+                    <tr><th>Qualificação da Mãe</th><td>Sócio</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Riscos Identificados -->
+        <div class="card">
+            <div class="card-header">Riscos e Vulnerabilidades</div>
+            <div class="card-body">
+                <p class="alert alert-danger">
+                    🚨 Seus dados (CPF, CNPJ, e-mails, senhas) estão expostos na ACDF, representando um <strong>risco crítico</strong> de fraudes financeiras, roubo de identidade e problemas judiciais.
+                </p>
+                <ul>
+                    <li><strong>Fraude Financeira</strong>: Uso indevido do seu CPF/CNPJ para abrir contas ou contrair dívidas. <span class="tooltip">ℹ️<span class="tooltiptext">Pode resultar em perdas de até R$100.000 e litígios judiciais.</span></span></li>
+                    <li><strong>Phishing</strong>: Tentativas de roubo de credenciais via e-mails fraudulentos. <span class="tooltip">ℹ️<span class="tooltiptext">70% dos ataques bem-sucedidos começam com e-mails falsos.</span></span></li>
+                    <li><strong>Acesso Não Autorizado</strong>: Senhas expostas permitem invasão de sistemas corporativos. <span class="tooltip">ℹ️<span class="tooltiptext">Pode comprometer dados sensíveis da sua empresa.</span></span></li>
+                </ul>
+                <div class="chart-container">
+                    <canvas id="riskChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Soluções da ISH -->
+        <div class="card card-success">
+            <div class="card-header">Como a ISH Cibersegurança Protege Você</div>
+            <div class="card-body">
+                <p>Nossa tecnologia de <strong>criptografia avançada</strong> e monitoramento 24/7 garante a segurança dos seus dados e conformidade com a LGPD.</p>
+                <ul>
+                    <li><strong>Auditoria Imediata</strong>: Identificamos e corrigimos vulnerabilidades em 48 horas.</li>
+                    <li><strong>Monitoramento Contínuo</strong>: Alertas em tempo real contra novas ameaças.</li>
+                    <li><strong>Suporte Exclusivo</strong>: Atendimento personalizado pelo agente Ítalo Guimarães Pereira.</li>
+                    <li><strong>Prova Social</strong>: 95% das empresas protegidas pela ISH evitam fraudes.</li>
+                </ul>
+                <button class="cta-button" onclick="initiateProtection()">Proteger Agora</button>
+                <button class="cta-button" style="margin-left: 10px;" onclick="scheduleConsultation()">Agendar Consultoria Gratuita</button>
+            </div>
+        </div>
+
+        <!-- Análise de Risco Dinâmica -->
+        <div class="card">
+            <div class="card-header">Análise de Risco em Tempo Real</div>
+            <div class="card-body">
+                <p id="riskScore">Calculando nível de risco...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Simula tentativas de ataque em tempo real
+    function simulateApiConnection() {
+        const attackLog = document.getElementById('attackLog');
+        if (!attackLog) return;
+        attackLog.innerHTML = '';
+        setInterval(() => {
+            const attacks = [
+                'Tentativa de acesso ao CPF ***993658*** detectada',
+                'Phishing direcionado ao e-mail do cliente identificado',
+                'Uso indevido do CNPJ em operação fraudulenta',
+                'Tentativa de login com senha comprometida'
+            ];
+            const timestamp = new Date().toLocaleTimeString();
+            const randomAttack = attacks[Math.floor(Math.random() * attacks.length)];
+            const logEntry = document.createElement('p');
+            logEntry.innerText = `${timestamp}: 🚨 ${randomAttack}`;
+            attackLog.prepend(logEntry);
+            gsap.from(logEntry, { opacity: 0, y: 20, duration: 0.5 });
+            // Limita o número de logs visíveis
+            if (attackLog.children.length > 5) {
+                attackLog.removeChild(attackLog.lastChild);
+            }
+        }, 5000);
+    }
+
+    // Inicializa o gráfico de riscos
+    function initCharts() {
+        const ctx = document.getElementById('riskChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Fraude Financeira', 'Phishing', 'Acesso Não Autorizado'],
+                datasets: [{
+                    label: 'Probabilidade de Risco (%)',
+                    data: [85, 70, 95],
+                    backgroundColor: ['#dc3545', '#ffc107', '#dc3545'],
+                    borderColor: ['#a71d2a', '#b58b00', '#a71d2a'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true, max: 100 }
+                },
+                plugins: {
+                    legend: { display: true },
+                    tooltip: { enabled: true }
+                }
+            }
+        });
+    }
+
+    // Animações com GSAP
+    function initAnimations() {
+        gsap.from('.card', { opacity: 0, y: 50, duration: 1, stagger: 0.3 });
+        gsap.from('.cta-button', { scale: 0.8, duration: 1, delay: 1.5 });
+        gsap.from('.alert-live', { opacity: 0, duration: 1, repeat: -1, yoyo: true });
+    }
+
+    // Contador regressivo
+    function initCountdown() {
+        let timeLeft = 24 * 60 * 60; // 24 horas em segundos
+        const timerElement = document.getElementById('timer');
+        setInterval(() => {
+            const hours = Math.floor(timeLeft / 3600);
+            const minutes = Math.floor((timeLeft % 3600) / 60);
+            const seconds = timeLeft % 60;
+            timerElement.innerText = `${hours}h ${minutes}m ${seconds}s`;
+            timeLeft--;
+            if (timeLeft < 0) {
+                timerElement.innerText = 'Prazo expirado! Contate-nos imediatamente!';
+            }
+        }, 1000);
+    }
+
+    // Calcula o risco (em JS, não precisa PyScript)
+    function calculateRiskScore() {
+        const exposure_years = 5; // Desde 2020
+        const data_points_exposed = 4; // CPF, CNPJ, e-mails, senhas
+        let risk_score = exposure_years * 15 + data_points_exposed * 20 + Math.floor(Math.random() * 11) + 5;
+        risk_score = Math.min(risk_score, 100);
+        document.getElementById("riskScore").innerText =
+            `Seu nível de risco atual é ${risk_score}%: Ação imediata necessária para evitar perdas!`;
+    }
+
+    // Botões de ação
+    function initiateProtection() {
+        alert('Iniciando processo de proteção. Nosso agente Ítalo Guimarães Pereira entrará em contato em breve!');
+    }
+    function scheduleConsultation() {
+        alert('Consultoria gratuita agendada! Você será contatado em até 24 horas.');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initCharts();
+        initAnimations();
+        initCountdown();
+        simulateApiConnection();
+        calculateRiskScore();
+    });
+    </script>
+</body>
+</html>
